@@ -61,6 +61,26 @@ Board fields: `file`, `ops`, `diff`, `beforeOps`, `add` (keep the marks already 
 
 Mark fields: `lines` or `line` picks the lines. `text` narrows a mark to the first match on the line, `cols` to a column range. `color` is `red`, `amber`, `green`, `blue`, `purple`, `white` or any hex colour. A multi-line `note` becomes a floating sticky. `svg` draws raw SVG at a line for diagrams; `{w}`, `{h}`, `{lh}` (line height) and `{cw}` (character width) are filled in for you. Arrows run down the indent gutter by default; `"side": "right"` routes them past the end of the lines.
 
+## Review a PR
+
+```bash
+point review 42                                  # repo and working copy from the current directory
+point review 42 --repo acme/shop --path ~/src/shop --slack thread.txt
+pbpaste | point review 42 --slack -              # a Slack thread copied from the desktop app
+point review 42 --no-open                        # write the file, don't open it
+```
+
+`point review` collects a pull request's review comments with `gh` into `~/.pointer/reviews/<owner>-<name>-<pr>.json` and opens them in the window whose workspace holds `--path`. Comment lines refer to the file at `reviewed_commit`, the commit most comments were written against, so outdated comments still land where the reviewer put them.
+
+`--slack` adds a pasted Slack conversation. Each remark is matched to code by guesswork and marked `"guessed": true`: a quoted `def foo` marks that whole method, a snake_case or backticked method name marks the method it names, and a code line quoted word for word marks that line. A pasted dump of eight or more method names marks only the names picked out of it. Remarks that match nothing are kept as general remarks. The command prints a table of what each remark matched.
+
+```json
+{ "repo": "acme/shop", "pr": 42, "reviewed_commit": "<sha>", "local_path": "/abs/path/to/shop",
+  "comments": [ { "id": "101", "source": "github", "author": "sam", "body": "...", "file": "app/models/order.rb",
+    "start_line": 10, "end_line": 14, "thread_id": "101", "url": "https://...", "guessed": false,
+    "created_at": "2030-01-01T10:00:00Z", "commit": "<sha>" } ] }
+```
+
 ## Install
 
 Not on the Marketplace yet. From a clone:
