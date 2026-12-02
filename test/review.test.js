@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const { threadsOf, grouped, snippet, linkThread, unlinkThread, opsForOld, opsForNew, placeOf } = require('../lib/review-data');
 const { markdown, renderHtml } = require('../lib/review-html');
 const { lineMap } = require('../lib/linemap');
+const { createReviewView } = require('../lib/review-view');
 
 // Made-up review in the shape `point review` writes.
 const review = {
@@ -103,6 +104,12 @@ test('page has a strict CSP, escapes every field and lists general remarks last'
   assert.ok(html.indexOf('General remarks') > html.indexOf('src/cart.js'));
   assert.ok(html.includes('guessed match'));
   assert.ok(html.includes('@bbbbbbbbb'), 'a comment on another commit shows that commit');
+});
+
+test('review view module loads without vscode and exposes open', () => {
+  const view = createReviewView({ vscode: {}, setOps() {}, repaintAll() {}, gitUri() {}, keyOf() {} });
+  assert.strictEqual(typeof view.open, 'function');
+  assert.strictEqual(typeof view.onDocumentChange, 'function');
 });
 
 const copy = () => JSON.parse(JSON.stringify(review));

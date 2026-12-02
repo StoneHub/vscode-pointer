@@ -73,8 +73,31 @@
         "command": "pointer.arrow",
         "title": "Arrow between two cursors",
         "category": "Pointer"
+      },
+      {
+        "command": "pointer.openReview",
+        "title": "Open review…",
+        "category": "Pointer"
       }
     ],
+    "configuration": {
+      "title": "Pointer",
+      "properties": {
+        "pointer.review.marks": {
+          "type": "string",
+          "enum": [
+            "all",
+            "selected"
+          ],
+          "default": "all",
+          "enumDescriptions": [
+            "Mark every comment's lines; the clicked one is drawn stronger",
+            "Mark only the clicked comment's lines"
+          ],
+          "description": "Review view: which comments get marks in the code columns."
+        }
+      }
+    },
     "submenus": [
       {
         "id": "pointer.menu",
