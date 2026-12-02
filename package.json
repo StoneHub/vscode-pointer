@@ -95,6 +95,11 @@
             "Mark only the clicked comment's lines"
           ],
           "description": "Review view: which comments get marks in the code columns."
+        },
+        "pointer.review.makeRoom": {
+          "type": "boolean",
+          "default": true,
+          "description": "Review view: close the side bar, the secondary side bar and the panel when a review opens, so the diff has room to show both sides next to each other."
         }
       }
     },
