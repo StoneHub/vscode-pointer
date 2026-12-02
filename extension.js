@@ -1,6 +1,7 @@
 // Pointer: a whiteboard layer over the VS Code editor.
 // Boards arrive three ways:
-//   1. a JSON file dropped at ~/.pointer/board.json (the `point` CLI writes it)
+//   1. a JSON file dropped at ~/.pointer/board.json (the `point` CLI writes it);
+//      a board with "review" opens the review view instead (lib/review-view.js)
 //   2. vscode://stonehub.pointer/show?file=...&lines=84,120  (legacy link)
 //   3. the "Pointer: ..." commands, which mark the current selection
 // Nothing here edits a document. Everything is a decoration.
@@ -9,6 +10,7 @@ const fs = require('fs');
 const cp = require('child_process');
 const os = require('os');
 const path = require('path');
+const { createReviewView } = require('./lib/review-view');
 
 const BOARD_DIR = path.join(os.homedir(), '.pointer');
 const BOARD_FILE = path.join(BOARD_DIR, 'board.json');
@@ -26,6 +28,7 @@ const boards = new Map(); // document key -> ops[]
 const keyOf = (uri) => (uri.scheme === 'file' ? uri.fsPath : uri.toString());
 const types = new Map(); // css key -> TextEditorDecorationType
 let overlayType;
+let review; // the review view, made in activate()
 
 function type(key, options) {
   if (!types.has(key)) types.set(key, vscode.window.createTextEditorDecorationType(options));
@@ -309,6 +312,7 @@ function setOps(key, ops, add) {
 }
 
 async function applyBoard(board) {
+  if (board.review) return review.open(board.review);
   if (board.clear === 'all') clearAll();
   if (!board.file) return;
   const uri = vscode.Uri.file(board.file);
@@ -371,6 +375,7 @@ function fromSelections(editor, make) {
 
 function activate(context) {
   overlayType = vscode.window.createTextEditorDecorationType({});
+  review = createReviewView({ vscode, setOps, repaintAll, gitUri, keyOf });
   fs.mkdirSync(BOARD_DIR, { recursive: true });
   try { lastId = JSON.parse(fs.readFileSync(BOARD_FILE, 'utf8')).id; } catch { /* no board yet */ }
   let timer;
@@ -396,6 +401,20 @@ function activate(context) {
       },
     }),
     vscode.commands.registerCommand('pointer.clear', clearAll),
+    vscode.commands.registerCommand('pointer.openReview', async (arg) => {
+      let file = typeof arg === 'string' ? arg : arg && arg.fsPath;
+      if (!file) {
+        const picked = await vscode.window.showOpenDialog({
+          defaultUri: vscode.Uri.file(path.join(BOARD_DIR, 'reviews')), canSelectMany: false,
+          filters: { 'Review JSON': ['json'] }, openLabel: 'Open review',
+        });
+        file = picked && picked[0] && picked[0].fsPath;
+      }
+      if (file) await review.open(file);
+    }),
+    { dispose: () => review.dispose() },
+    vscode.workspace.onDidChangeTextDocument((e) => review.onDocumentChange(e)),
+    vscode.window.onDidChangeTextEditorSelection((e) => review.onSelectionChange(e)),
     cmd('clearFile', (ed) => { boards.delete(keyOf(ed.document.uri)); paint(ed); }),
     cmd('undo', (ed) => { const ops = boards.get(keyOf(ed.document.uri)); if (ops) { ops.pop(); paint(ed); } }),
     cmd('highlight', (ed) => fromSelections(ed, (s) => ({ op: 'highlight', lines: s.lines }))),
@@ -423,7 +442,7 @@ function activate(context) {
       addOps(ed, [{ op: 'arrow', from, to, label }]);
     }),
     vscode.window.onDidChangeVisibleTextEditors((eds) => eds.forEach(paint)),
-    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('editor')) repaintAll(); }),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('editor')) repaintAll(); review.onConfigChange(e); }),
   );
 }
 
