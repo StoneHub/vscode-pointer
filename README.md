@@ -68,11 +68,14 @@ point review 42                                  # repo and working copy from th
 point review 42 --repo acme/shop --path ~/src/shop --slack thread.txt
 pbpaste | point review 42 --slack -              # a Slack thread copied from the desktop app
 point review 42 --no-open                        # write the file, don't open it
+point review 42 --slack thread.txt --no-jev      # rules only, no Jev check
 ```
 
 `point review` collects a pull request's review comments with `gh` into `~/.pointer/reviews/<owner>-<name>-<pr>.json` and opens them in the window whose workspace holds `--path`. Comment lines refer to the file at `reviewed_commit`, the commit most comments were written against, so outdated comments still land where the reviewer put them.
 
 `--slack` adds a pasted Slack conversation. Each remark is matched to code by guesswork and marked `"guessed": true`: a quoted `def foo` marks that whole method, a snake_case or backticked method name marks the method it names, and a code line quoted word for word marks that line. A pasted dump of eight or more method names marks only the names picked out of it. Remarks that match nothing are kept as general remarks. The command prints a table of what each remark matched.
+
+When `TYPESAFE_API_KEY` is set, each guess is checked by [Jev](https://docs.typesafe.ai) (skip with `--no-jev`). Only the remark and its candidate methods' code are sent, and answers are cached in `~/.pointer/cache/`. A guess Jev rates at 0.7 or higher stays linked with its `confidence`. A remark with no such guess stays unlinked, and its best guess is kept as `suggestion: { file, start_line, end_line, confidence }`. Jev also looks at looser candidates the rules alone would not link, such as a method named by a plain English word.
 
 ```json
 { "repo": "acme/shop", "pr": 42, "reviewed_commit": "<sha>", "local_path": "/abs/path/to/shop",
